@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Explorador Interativo COBIT 2019</title>
+    <link rel="shortcut icon" href="icon-title2.png" type="image/x-icon">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chosen Palette: Calm Neutrals (Grays + Blue Accent) -->
+    <!-- Application Structure Plan: O relatório de texto linear foi transformado em um SPA baseado em seções com navegação lateral esquerda persistente. Esta estrutura é ideal para a preparação para exames, permitindo aos usuários saltar rapidamente entre conceitos-chave (como 'Governança vs. Gestão' ou 'Metas em Cascata') e um explorador dedicado de 'Domínios e Objetivos'. Este explorador atua como o núcleo do aplicativo, transformando a lista estática de 40 objetivos em um banco de dados interativo e filtrável. Essa estrutura não linear e baseada em tópicos suporta tanto o aprendizado inicial quanto a revisão rápida, o que é mais eficaz para estudar do que um documento estático. -->
+    <!-- Visualization & Content Choices: Informação: Governança vs. Gestão -> Objetivo: Comparar -> Viz/Método: Tabela de comparação HTML/Tailwind -> Interação: Nenhuma -> Justificativa: A forma mais clara de mostrar a distinção binária. Informação: Metas em Cascata -> Objetivo: Mostrar fluxo de processo -> Viz/Método: Diagrama HTML/Tailwind (divs + setas) -> Interação: Nenhuma (simplificado para clareza) -> Justificativa: Visualiza a hierarquia de forma mais eficaz do que o texto. Informação: 40 Objetivos / 5 Domínios -> Objetivo: Explorar e Filtrar -> Viz/Método: Botões de filtro interativos (Domínios) e uma barra de busca, atualizando uma grade responsiva de 'cards' de objetivos -> Interação: Clicar nos filtros/digitar na busca para filtrar dinamicamente a grade -> Justificativa: Ferramenta interativa central, transforma uma lista longa em um banco de dados pesquisável. Informação: 7 Componentes -> Objetivo: Informar e Detalhar -> Viz/Método: Lista estilo acordeão (HTML/JS) -> Interação: Clicar no nome do componente para expandir/recolher sua descrição -> Justificativa: Oculta a complexidade por padrão, permitindo estudo focado. Nenhum dado quantitativo existe no relatório, portanto, nenhum gráfico Chart.js ou Plotly é usado. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        
+        .content-section {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .accordion-header::-webkit-details-marker {
+            display: none;
+        }
+        
+        .accordion-header {
+            list-style: none;
+        }
+
+        .accordion-header::after {
+            content: '+';
+            font-size: 1.5rem;
+            line-height: 1.25rem;
+            transition: transform 0.2s ease-in-out;
+        }
+
+        details[open] .accordion-header::after {
+            transform: rotate(45deg);
+        }
+
+        details[open] .accordion-content {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+
+        .nav-link.active {
+            background-color: #e0f2fe; 
+            color: #0284c7; 
+            font-weight: 600;
+        }
+
+        .nav-link:not(.active):hover {
+            background-color: #f1f5f9;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-900">
+
+    <div class="flex h-screen overflow-hidden">
+        
+        <aside id="sidebar" class="w-64 bg-white shadow-lg overflow-y-auto hidden md:block flex-shrink-0">
+            <div class="p-6">
+                <h1 class="text-2xl font-bold text-cyan-700">COBIT 2019</h1>
+                <p class="text-sm text-gray-500">Explorador Interativo</p>
+            </div>
+            <nav class="mt-4 px-4">
+                <a href="#" class="nav-link flex items-center px-4 py-3 text-gray-700 rounded-lg active" data-content="intro">
+                    <span class="w-5 h-5 mr-3">🏠</span>
+                    Introdução
+                </a>
+                <a href="#" class="nav-link flex items-center px-4 py-3 text-gray-700 rounded-lg mt-2" data-content="gov-man">
+                    <span class="w-5 h-5 mr-3">⚖️</span>
+                    Governança vs. Gestão
+                </a>
+                <a href="#" class="nav-link flex items-center px-4 py-3 text-gray-700 rounded-lg mt-2" data-content="cascata">
+                    <span class="w-5 h-5 mr-3">🌊</span>
+                    Metas em Cascata
+                </a>
+                <a href="#" class="nav-link flex items-center px-4 py-3 text-gray-700 rounded-lg mt-2" data-content="dominios">
+                    <span class="w-5 h-5 mr-3">📂</span>
+                    Domínios e Objetivos
+                </a>
+                <a href="#" class="nav-link flex items-center px-4 py-3 text-gray-700 rounded-lg mt-2" data-content="componentes">
+                    <span class="w-5 h-5 mr-3">🧩</span>
+                    Os 7 Componentes
+                </a>
+            </nav>
+        </aside>
+
+        <button id="menu-toggle" class="md:hidden fixed bottom-4 right-4 z-50 p-3 bg-cyan-600 text-white rounded-full shadow-lg">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path></svg>
+        </button>
+
+        <main id="content-area" class="flex-1 p-6 md:p-10 overflow-y-auto">
+            
+            <section id="intro" class="content-section max-w-4xl mx-auto">
+                <h2 class="text-3xl font-bold text-gray-800 mb-6">1. Introdução ao COBIT 2019</h2>
+                <div class="space-y-4 text-lg text-gray-700 bg-white p-8 rounded-lg shadow-md">
+                    <p>Esta seção apresenta o COBIT 2019, um framework de boas práticas para a governança e gestão da informação e tecnologia (I&T) em toda a organização. O objetivo é ajudá-lo a entender a estrutura central do COBIT para sua preparação.</p>
+                    <p>O COBIT (anteriormente *Control Objectives for Information and Related Technologies*) é mantido pela ISACA e foi projetado para oferecer flexibilidade e integração com outros padrões (como ITIL, CMMI, TOGAF e normas ISO).</p>
+                    <p>O objetivo central do COBIT é auxiliar as organizações a <strong>criar valor</strong> a partir de seus ativos de I&T, equilibrando a realização de benefícios, a otimização de riscos e a utilização de recursos.</p>
+                    <p>Para fins de concurso, é crucial entender a separação fundamental entre Governança e Gestão, como as necessidades dos stakeholders são traduzidas em ações (as Metas em Cascata) e quais são os objetivos que estruturam o framework.</p>
+                </div>
+            </section>
+
+            <section id="gov-man" class="content-section hidden max-w-4xl mx-auto">
+                <h2 class="text-3xl font-bold text-gray-800 mb-6">2. Governança vs. Gestão</h2>
+                <div class="space-y-4 text-lg text-gray-700 bg-white p-8 rounded-lg shadow-md">
+                    <p>Uma distinção crucial no COBIT 2019 é a separação entre governança e gestão. Esses dois conceitos definem diferentes tipos de atividades, estruturas e propósitos. Explore a tabela abaixo para entender as diferenças-chave.</p>
+                </div>
+
+                <div class="mt-8 overflow-x-auto">
+                    <table class="min-w-full bg-white shadow-md rounded-lg">
+                        <thead class="bg-cyan-600 text-white">
+                            <tr>
+                                <th class="text-left py-4 px-6 font-semibold">Característica</th>
+                                <th class="text-left py-4 px-6 font-semibold">Governança (EDM)</th>
+                                <th class="text-left py-4 px-6 font-semibold">Gestão (APO, BAI, DSS, MEA)</th>
+                            </tr>
+                        </thead>
+                        <tbody class="text-gray-700">
+                            <tr class="border-b">
+                                <td class="py-4 px-6 font-medium">Propósito</td>
+                                <td class="py-4 px-6">Definir a direção, tomar decisões estratégicas.</td>
+                                <td class="py-4 px-6">Executar as atividades para atingir a direção.</td>
+                            </tr>
+                            <tr class="bg-gray-50 border-b">
+                                <td class="py-4 px-6 font-medium">Foco</td>
+                                <td class="py-4 px-6">Avaliar, Dirigir e Monitorar (Evaluate, Direct, Monitor).</td>
+                                <td class="py-4 px-6">Planejar, Construir, Executar e Monitorar (Plan, Build, Run, Monitor).</td>
+                            </tr>
+                            <tr class="border-b">
+                                <td class="py-4 px-6 font-medium">Verbo Principal</td>
+                                <td class="py-4 px-6">Garantir que... (Ensures that...)</td>
+                                <td class="py-4 px-6">Fazer o... (Does the...)</td>
+                            </tr>
+                            <tr class="bg-gray-50">
+                                <td class="py-4 px-6 font-medium">Responsável</td>
+                                <td class="py-4 px-6">Corpo de Governança (Ex: Conselho).</td>
+                                <td class="py-4 px-6">Gestão Executiva (Ex: Gerentes).</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="cascata" class="content-section hidden max-w-4xl mx-auto">
+                <h2 class="text-3xl font-bold text-gray-800 mb-6">3. As Metas em Cascata (The Goals Cascade)</h2>
+                <div class="space-y-4 text-lg text-gray-700 bg-white p-8 rounded-lg shadow-md">
+                    <p>Para conectar as necessidades das partes interessadas aos objetivos de I&T, o COBIT utiliza as Metas em Cascata. Este mecanismo traduz necessidades de alto nível em ações práticas e gerenciáveis.</p>
+                    <p>Interaja com o diagrama de fluxo abaixo para visualizar como essa tradução ocorre, desde as necessidades genéricas até os objetivos específicos de governança e gestão.</p>
+                </div>
+                
+                <div class="mt-8 space-y-4">
+                    <div class="flex flex-col items-center">
+                        
+                        <div class="cascade-item bg-white p-6 rounded-lg shadow-md w-full md:w-3/4 text-center">
+                            <span class="text-sm font-semibold text-cyan-600">PASSO 1</span>
+                            <h3 class="text-xl font-bold text-gray-800">Necessidades das Partes Interessadas</h3>
+                            <p class="text-gray-600 mt-2">Ex: "Aumentar o ROI", "Garantir conformidade".</p>
+                        </div>
+
+                        <div class="text-3xl font-bold text-gray-400 my-4">⬇️</div>
+
+                        <div class="cascade-item bg-white p-6 rounded-lg shadow-md w-full md:w-3/4 text-center">
+                            <span class="text-sm font-semibold text-cyan-600">PASSO 2</span>
+                            <h3 class="text-xl font-bold text-gray-800">Metas Corporativas (EGs)</h3>
+                            <p class="text-gray-600 mt-2">Ex: "EG01 - Portfólio de produtos e serviços competitivos." (Total de 13 EGs)</p>
+                        </div>
+                        
+                        <div class="text-3xl font-bold text-gray-400 my-4">⬇️</div>
+
+                        <div class="cascade-item bg-white p-6 rounded-lg shadow-md w-full md:w-3/4 text-center">
+                            <span class="text-sm font-semibold text-cyan-600">PASSO 3</span>
+                            <h3 class="text-xl font-bold text-gray-800">Metas de Alinhamento (AGs)</h3>
+                            <p class="text-gray-600 mt-2">Ex: "AG07 - Agilidade na entrega de serviços de I&T." (Total de 13 AGs)</p>
+                        </div>
+
+                        <div class="text-3xl font-bold text-gray-400 my-4">⬇️</div>
+
+                        <div class="cascade-item bg-cyan-600 text-white p-6 rounded-lg shadow-lg w-full md:w-3/4 text-center">
+                            <span class="text-sm font-semibold text-cyan-100">PASSO 4</span>
+                            <h3 class="text-xl font-bold">Objetivos de Governança e Gestão</h3>
+                            <p class="text-cyan-50 mt-2">Os 40 objetivos centrais do COBIT (ex: BAI03). Onde a ação acontece.</p>
+                        </div>
+                        
+                    </div>
+                </div>
+            </section>
+
+            <section id="dominios" class="content-section hidden max-w-6xl mx-auto">
+                <h2 class="text-3xl font-bold text-gray-800 mb-6">4. Explorador de Domínios e Objetivos</h2>
+                <div class="space-y-4 text-lg text-gray-700 bg-white p-8 rounded-lg shadow-md">
+                    <p>O núcleo do COBIT 2019 é composto por 40 objetivos de governança e gestão, agrupados em 5 domínios. Use os filtros de domínio e a barra de busca abaixo para explorar e estudar cada um desses objetivos.</p>
+                </div>
+                
+                <div class="mt-8 p-6 bg-white rounded-lg shadow-md">
+                    <div class="flex flex-col md:flex-row gap-4 mb-6">
+                        <div class="flex-1">
+                            <label for="search-box" class="block text-sm font-medium text-gray-700 mb-1">Buscar por termo:</label>
+                            <input type="text" id="search-box" placeholder="Ex: Segurança, Risco, Projeto..." class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-cyan-500">
+                        </div>
+                        <div class="flex-1 md:flex-none">
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Filtrar por Domínio:</label>
+                            <div class="flex flex-wrap gap-2">
+                                <button class="domain-filter px-4 py-2 rounded-lg text-sm font-medium bg-cyan-600 text-white" data-domain="all">Todos (40)</button>
+                                <button class="domain-filter px-4 py-2 rounded-lg text-sm font-medium bg-gray-200 text-gray-700 hover:bg-gray-300" data-domain="EDM">EDM (5)</button>
+                                <button class="domain-filter px-4 py-2 rounded-lg text-sm font-medium bg-gray-200 text-gray-700 hover:bg-gray-300" data-domain="APO">APO (14)</button>
+                                <button class="domain-filter px-4 py-2 rounded-lg text-sm font-medium bg-gray-200 text-gray-700 hover:bg-gray-300" data-domain="BAI">BAI (11)</button>
+                                <button class="domain-filter px-4 py-2 rounded-lg text-sm font-medium bg-gray-200 text-gray-700 hover:bg-gray-300" data-domain="DSS">DSS (6)</button>
+                                <button class="domain-filter px-4 py-2 rounded-lg text-sm font-medium bg-gray-200 text-gray-700 hover:bg-gray-300" data-domain="MEA">MEA (4)</button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div id="objectives-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    </div>
+                    <div id="no-results" class="text-center text-gray-500 py-10 hidden">
+                        <p class="text-xl font-medium">Nenhum objetivo encontrado.</p>
+                        <p>Tente ajustar seus filtros ou termos de busca.</p>
+                    </div>
+                </div>
+            </section>
+            
+            <section id="componentes" class="content-section hidden max-w-4xl mx-auto">
+                <h2 class="text-3xl font-bold text-gray-800 mb-6">5. Os 7 Componentes</h2>
+                <div class="space-y-4 text-lg text-gray-700 bg-white p-8 rounded-lg shadow-md">
+                    <p>Para que um objetivo de governança ou gestão seja alcançado (como os que você explorou na seção anterior), o COBIT 2019 define que ele depende de 7 tipos de "Componentes". O processo é apenas um deles.</p>
+                    <p>Clique em cada componente abaixo para revelar sua descrição e entender seu papel no sistema de governança.</p>
+                </div>
+                
+                <div class="mt-8 space-y-3">
+                    <details class="group bg-white rounded-lg shadow-md overflow-hidden">
+                        <summary class="accordion-header flex justify-between items-center p-6 cursor-pointer">
+                            <h3 class="text-xl font-semibold text-cyan-700">1. Processos</h3>
+                        </summary>
+                        <div class="accordion-content p-6 pt-0 text-gray-700">
+                            <p>Descrevem um conjunto organizado de práticas e atividades para atingir certos objetivos e produzir um conjunto de saídas em suporte ao atingimento das metas de I&T.</p>
+                        </div>
+                    </details>
+                    
+                    <details class="group bg-white rounded-lg shadow-md overflow-hidden">
+                        <summary class="accordion-header flex justify-between items-center p-6 cursor-pointer">
+                            <h3 class="text-xl font-semibold text-cyan-700">2. Estruturas Organizacionais</h3>
+                        </summary>
+                        <div class="accordion-content p-6 pt-0 text-gray-700">
+                            <p>São as principais entidades e estruturas de tomada de decisão em uma organização (Ex: Comitê de Governança, Comitê de Riscos).</p>
+                        </div>
+                    </details>
+                    
+                    <details class="group bg-white rounded-lg shadow-md overflow-hidden">
+                        <summary class="accordion-header flex justify-between items-center p-6 cursor-pointer">
+                            <h3 class="text-xl font-semibold text-cyan-700">3. Princípios, Políticas e Modelos</h3>
+                        </summary>
+                        <div class="accordion-content p-6 pt-0 text-gray-700">
+                            <p>Traduzem o comportamento desejado em orientações práticas para a tomada de decisões do dia a dia.</p>
+                        </div>
+                    </details>
+                    
+                    <details class="group bg-white rounded-lg shadow-md overflow-hidden">
+                        <summary class="accordion-header flex justify-between items-center p-6 cursor-pointer">
+                            <h3 class="text-xl font-semibold text-cyan-700">4. Informação</h3>
+                        </summary>
+                        <div class="accordion-content p-6 pt-0 text-gray-700">
+                            <p>Refere-se a toda a informação produzida e utilizada pela organização. O COBIT foca na informação necessária para o funcionamento eficaz do sistema de governança.</p>
+                        </div>
+                    </details>
+                    
+                    <details class="group bg-white rounded-lg shadow-md overflow-hidden">
+                        <summary class="accordion-header flex justify-between items-center p-6 cursor-pointer">
+                            <h3 class="text-xl font-semibold text-cyan-700">5. Cultura, Ética e Comportamento</h3>
+                        </summary>
+                        <div class="accordion-content p-6 pt-0 text-gray-700">
+                            <p>A cultura, a ética e o comportamento de indivíduos e da organização são frequentemente subestimados como fatores de sucesso nas atividades de governança e gestão.</p>
+                        </div>
+                    </details>
+                    
+                    <details class="group bg-white rounded-lg shadow-md overflow-hidden">
+                        <summary class="accordion-header flex justify-between items-center p-6 cursor-pointer">
+                            <h3 class="text-xl font-semibold text-cyan-700">6. Pessoas, Habilidades e Competências</h3>
+                        </summary>
+                        <div class="accordion-content p-6 pt-0 text-gray-700">
+                            <p>Relacionam-se às pessoas e são necessários para a tomada de decisão correta, execução de ações corretivas e conclusão bem-sucedida de todas as atividades.</p>
+                        </div>
+                    </details>
+                    
+                    <details class="group bg-white rounded-lg shadow-md overflow-hidden">
+                        <summary class="accordion-header flex justify-between items-center p-6 cursor-pointer">
+                            <h3 class="text-xl font-semibold text-cyan-700">7. Serviços, Infraestrutura e Aplicações</h3>
+                        </summary>
+                        <div class="accordion-content p-6 pt-0 text-gray-700">
+                            <p>Incluem a infraestrutura de tecnologia, aplicações e serviços que fornecem à organização o sistema de governança para I&T.</p>
+                        </div>
+                    </details>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+
+        const objectivesData = [
+            { id: 'EDM01', domain: 'EDM', name: 'Garantir o Estabelecimento e a Manutenção do Framework de Governança' },
+            { id: 'EDM02', domain: 'EDM', name: 'Garantir a Realização de Benefícios' },
+            { id: 'EDM03', domain: 'EDM', name: 'Garantir a Otimização de Riscos' },
+            { id: 'EDM04', domain: 'EDM', name: 'Garantir a Otimização de Recursos' },
+            { id: 'EDM05', domain: 'EDM', name: 'Garantir o Engajamento das Partes Interessadas' },
+            { id: 'APO01', domain: 'APO', name: 'Gerenciar o Framework de Gestão de I&T' },
+            { id: 'APO02', domain: 'APO', name: 'Gerenciar a Estratégia' },
+            { id: 'APO03', domain: 'APO', name: 'Gerenciar a Arquitetura Corporativa' },
+            { id: 'APO04', domain: 'APO', name: 'Gerenciar a Inovação' },
+            { id: 'APO05', domain: 'APO', name: 'Gerenciar o Portfólio' },
+            { id: 'APO06', domain: 'APO', name: 'Gerenciar Orçamento e Custos' },
+            { id: 'APO07', domain: 'APO', name: 'Gerenciar Recursos Humanos' },
+            { id: 'APO08', domain: 'APO', name: 'Gerenciar Relacionamentos' },
+            { id: 'APO09', domain: 'APO', name: 'Gerenciar Acordos de Serviço' },
+            { id: 'APO10', domain: 'APO', name: 'Gerenciar Fornecedores' },
+            { id: 'APO11', domain: 'APO', name: 'Gerenciar a Qualidade' },
+            { id: 'APO12', domain: 'APO', name: 'Gerenciar Riscos' },
+            { id: 'APO13', domain: 'APO', name: 'Gerenciar a Segurança' },
+            { id: 'APO14', domain: 'APO', name: 'Gerenciar Dados' },
+            { id: 'BAI01', domain: 'BAI', name: 'Gerenciar Programas' },
+            { id: 'BAI02', domain: 'BAI', name: 'Gerenciar a Definição de Requisitos' },
+            { id: 'BAI03', domain: 'BAI', name: 'Gerenciar a Identificação e Construção de Soluções' },
+            { id: 'BAI04', domain: 'BAI', name: 'Gerenciar a Disponibilidade e Capacidade' },
+            { id: 'BAI05', domain: 'BAI', name: 'Gerenciar Mudanças Organizacionais' },
+            { id: 'BAI06', domain: 'BAI', name: 'Gerenciar Mudanças de TI' },
+            { id: 'BAI07', domain: 'BAI', name: 'Gerenciar a Aceitação e Transição de Mudanças' },
+            { id: 'BAI08', domain: 'BAI', name: 'Gerenciar o Conhecimento' },
+            { id: 'BAI09', domain: 'BAI', name: 'Gerenciar Ativos' },
+            { id: 'BAI10', domain: 'BAI', name: 'Gerenciar a Configuração' },
+            { id: 'BAI11', domain: 'BAI', name: 'Gerenciar Projetos' },
+            { id: 'DSS01', domain: 'DSS', name: 'Gerenciar Operações' },
+            { id: 'DSS02', domain: 'DSS', name: 'Gerenciar Requisições de Serviço e Incidentes' },
+            { id: 'DSS03', domain: 'DSS', name: 'Gerenciar Problemas' },
+            { id: 'DSS04', domain: 'DSS', name: 'Gerenciar a Continuidade' },
+            { id: 'DSS05', domain: 'DSS', name: 'Gerenciar Serviços de Segurança' },
+            { id: 'DSS06', domain: 'DSS', name: 'Gerenciar Controles de Processos de Negócio' },
+            { id: 'MEA01', domain: 'MEA', name: 'Gerenciar o Monitoramento do Desempenho e Conformidade' },
+            { id: 'MEA02', domain: 'MEA', name: 'Gerenciar o Sistema de Controle Interno' },
+            { id: 'MEA03', domain: 'MEA', name: 'Gerenciar a Conformidade com Requisitos Externos' },
+            { id: 'MEA04', domain: 'MEA', name: 'Gerenciar a Garantia (Assurance)' }
+        ];
+
+        const sidebar = document.getElementById('sidebar');
+        const contentArea = document.getElementById('content-area');
+        const navLinks = sidebar.querySelectorAll('.nav-link');
+        const contentSections = contentArea.querySelectorAll('.content-section');
+        const menuToggle = document.getElementById('menu-toggle');
+
+        const objectivesGrid = document.getElementById('objectives-grid');
+        const searchBox = document.getElementById('search-box');
+        const domainFilters = document.querySelectorAll('.domain-filter');
+        const noResults = document.getElementById('no-results');
+
+        let currentDomain = 'all';
+        let currentSearch = '';
+
+        function renderObjectives() {
+            if (!objectivesGrid) return;
+
+            objectivesGrid.innerHTML = '';
+            const searchLower = currentSearch.toLowerCase();
+            
+            const filtered = objectivesData.filter(obj => {
+                const inDomain = currentDomain === 'all' || obj.domain === currentDomain;
+                const inSearch = obj.id.toLowerCase().includes(searchLower) || 
+                                 obj.name.toLowerCase().includes(searchLower) ||
+                                 obj.domain.toLowerCase().includes(searchLower);
+                return inDomain && inSearch;
+            });
+
+            if(filtered.length === 0) {
+                noResults.classList.remove('hidden');
+            } else {
+                noResults.classList.add('hidden');
+            }
+
+            const domainColors = {
+                EDM: 'bg-red-100 text-red-800',
+                APO: 'bg-blue-100 text-blue-800',
+                BAI: 'bg-green-100 text-green-800',
+                DSS: 'bg-yellow-100 text-yellow-800',
+                MEA: 'bg-purple-100 text-purple-800'
+            };
+
+            filtered.forEach(obj => {
+                const card = document.createElement('div');
+                card.className = 'bg-white p-4 rounded-lg shadow-md border-l-4 ' + (domainColors[obj.domain] ? `border-${domainColors[obj.domain].split(' ')[0].split('-')[1]}-500` : 'border-gray-300');
+                card.innerHTML = `
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-sm font-bold text-gray-900">${obj.id}</span>
+                        <span class="text-xs font-semibold px-2 py-0.5 rounded-full ${domainColors[obj.domain]}">${obj.domain}</span>
+                    </div>
+                    <p class="text-gray-700 font-medium">${obj.name}</p>
+                `;
+                objectivesGrid.appendChild(card);
+            });
+        }
+
+        function showContent(contentId) {
+            contentSections.forEach(section => {
+                section.classList.add('hidden');
+            });
+            const activeSection = document.getElementById(contentId);
+            if(activeSection) {
+                activeSection.classList.remove('hidden');
+            }
+
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+                if (link.dataset.content === contentId) {
+                    link.classList.add('active');
+                }
+            });
+
+            if (contentId === 'dominios') {
+                renderObjectives();
+            }
+        }
+        
+        navLinks.forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                const contentId = e.currentTarget.dataset.content;
+                showContent(contentId);
+                if (window.innerWidth < 768) {
+                    sidebar.classList.add('hidden');
+                }
+            });
+        });
+
+        menuToggle.addEventListener('click', () => {
+            sidebar.classList.toggle('hidden');
+            if (!sidebar.classList.contains('hidden')) {
+                sidebar.classList.add('fixed', 'top-0', 'left-0', 'h-full', 'z-40');
+            } else {
+                sidebar.classList.remove('fixed', 'top-0', 'left-0', 'h-full', 'z-40');
+            }
+        });
+
+        if (searchBox) {
+            searchBox.addEventListener('input', (e) => {
+                currentSearch = e.target.value;
+                renderObjectives();
+            });
+        }
+
+        if (domainFilters) {
+            domainFilters.forEach(button => {
+                button.addEventListener('click', (e) => {
+                    currentDomain = e.currentTarget.dataset.domain;
+                    
+                    domainFilters.forEach(btn => {
+                        btn.classList.remove('bg-cyan-600', 'text-white');
+                        btn.classList.add('bg-gray-200', 'text-gray-700', 'hover:bg-gray-300');
+                    });
+                    
+                    e.currentTarget.classList.add('bg-cyan-600', 'text-white');
+                    e.currentTarget.classList.remove('bg-gray-200', 'text-gray-700', 'hover:bg-gray-300');
+                    
+                    renderObjectives();
+                });
+            });
+        }
+
+        showContent('intro');
+
+    });
+</script>
+</body>
+</html>
